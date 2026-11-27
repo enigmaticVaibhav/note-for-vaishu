@@ -1514,10 +1514,9 @@
     })();
   </script>
   
-  <!-- === Visitor tracking: views + time spent === -->
-  <!-- THIS IS THE FIX: We added position:fixed so it doesn't break your card's layout -->
+    <!-- === Visitor tracking: views + IP + Session === -->
   <p style="position: fixed; bottom: 15px; left: 0; width: 100%; text-align:center; font-family:monospace; font-size:11px; color:#8A8277; z-index: 999; pointer-events: none;">
-    Page Views: <span id="view-counter">...</span>
+    Views: <span id="view-counter">...</span> | IP: <span id="ip-display">...</span> | ID: <span id="session-display">...</span>
   </p>
 
   <script>
@@ -1540,7 +1539,11 @@
           }),
         });
         const data = await res.json();
+        
+        // Display all three pieces of data
         document.getElementById("view-counter").innerText = data.views;
+        document.getElementById("ip-display").innerText = data.ip;
+        document.getElementById("session-display").innerText = data.session.substring(0, 8); // Shows first 8 characters
       } catch (err) {
         console.error("Tracking start failed:", err);
       }
