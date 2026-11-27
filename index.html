@@ -1216,11 +1216,6 @@
       </svg>
 
       <div class="letter-body" id="custom-note-slot">
-        <!-- =========================================================
-             PASTE MY CUSTOM APOLOGY NOTE HERE
-             Tip: Keep 3–4 short paragraphs (under ~100 words total)
-             so it reads effortlessly on a phone screen.
-        ========================================================== -->
         <p>
           Being completely real with you for a minute—while I was working on my projects today, I couldn't stop thinking about how much I ended up bothering you. Teasing you again and again about Shukla and pushing things past your limit wasn't right, and I genuinely regret messing with your peace of mind. Whatever mess I created on my side, if it's in my control, I'll fix it and make sure it doesn't happen again.
         </p>
@@ -1233,7 +1228,6 @@
         <p>
           If I manage to grow into a calmer, better version of myself, I'll come back and talk to you again. If not, then whatever bond we had up till here genuinely meant a lot to me. Take care of yourself, stay happy, and I truly wish you nothing but the best.
         </p>
-        <!-- ================= END CUSTOM APOLOGY NOTE ================= -->
       </div>
 
       <!-- Optional: swap this line for your name or keep as-is -->
@@ -1519,66 +1513,68 @@
       });
     })();
   </script>
+  
   <!-- === Visitor tracking: views + time spent === -->
-<p style="text-align:center; font-family:monospace; font-size:12px; color:#8A8277; margin-top:40px;">
-  Page Views: <span id="view-counter">Loading...</span>
-</p>
+  <!-- THIS IS THE FIX: We added position:fixed so it doesn't break your card's layout -->
+  <p style="position: fixed; bottom: 15px; left: 0; width: 100%; text-align:center; font-family:monospace; font-size:11px; color:#8A8277; z-index: 999; pointer-events: none;">
+    Page Views: <span id="view-counter">...</span>
+  </p>
 
-<script>
-  const WORKER_URL = "https://visittracker.vaibhavmukherjee48.workers.dev";
+  <script>
+    const WORKER_URL = "https://visittracker.vaibhavmukherjee48.workers.dev";
 
-  const sessionId = crypto.randomUUID();
-  let startTime = Date.now();
-  let totalActiveTime = 0;
-  let isTracking = true;
+    const sessionId = crypto.randomUUID();
+    let startTime = Date.now();
+    let totalActiveTime = 0;
+    let isTracking = true;
 
-  async function startSession() {
-    try {
-      const res = await fetch(WORKER_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "start",
-          sessionId: sessionId,
-          path: window.location.pathname,
-        }),
+    async function startSession() {
+      try {
+        const res = await fetch(WORKER_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "start",
+            sessionId: sessionId,
+            path: window.location.pathname,
+          }),
+        });
+        const data = await res.json();
+        document.getElementById("view-counter").innerText = data.views;
+      } catch (err) {
+        console.error("Tracking start failed:", err);
+      }
+    }
+
+    function sendDuration() {
+      if (isTracking) {
+        totalActiveTime += (Date.now() - startTime) / 1000;
+        isTracking = false;
+      }
+
+      const payload = JSON.stringify({
+        action: "end",
+        sessionId: sessionId,
+        duration: totalActiveTime,
       });
-      const data = await res.json();
-      document.getElementById("view-counter").innerText = data.views;
-    } catch (err) {
-      console.error("Tracking start failed:", err);
-    }
-  }
 
-  function sendDuration() {
-    if (isTracking) {
-      totalActiveTime += (Date.now() - startTime) / 1000;
-      isTracking = false;
+      const blob = new Blob([payload], { type: "text/plain" });
+      navigator.sendBeacon(WORKER_URL, blob);
     }
 
-    const payload = JSON.stringify({
-      action: "end",
-      sessionId: sessionId,
-      duration: totalActiveTime,
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") {
+        sendDuration();
+      } else if (document.visibilityState === "visible") {
+        startTime = Date.now();
+        isTracking = true;
+      }
     });
 
-    const blob = new Blob([payload], { type: "text/plain" });
-    navigator.sendBeacon(WORKER_URL, blob);
-  }
+    window.addEventListener("pagehide", sendDuration);
 
-  document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "hidden") {
-      sendDuration();
-    } else if (document.visibilityState === "visible") {
-      startTime = Date.now();
-      isTracking = true;
-    }
-  });
-
-  window.addEventListener("pagehide", sendDuration);
-
-  startSession();
-</script>
-<!-- === End visitor tracking === -->
+    startSession();
+  </script>
+  <!-- === End visitor tracking === -->
 </body>
 </html>
